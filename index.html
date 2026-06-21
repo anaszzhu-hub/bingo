@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Classroom Bingo</title>
+<style>
+  :root{--blue:#1769c2;--deep:#0b4f9c;--sky:#eaf5ff;--ink:#172033;--red:#e6424b;--yellow:#f5c928;--green:#45b97c}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#dceeff;font-family:Arial,"Trebuchet MS",sans-serif;color:var(--ink)}
+  button,select,textarea{font:inherit}
+  #game{position:relative;width:1200px;height:640px;overflow:hidden;background:linear-gradient(145deg,#f8fcff 0%,#d9efff 100%);transform-origin:top left}
+  .screen{position:absolute;inset:0}
+  .hidden{display:none!important}
+
+  /* SETUP */
+  #setup{display:grid;grid-template-columns:400px 1fr;gap:26px;padding:26px 40px;background:linear-gradient(135deg,#e9f6ff,#fff7d9)}
+  .welcome{border-radius:28px;background:linear-gradient(150deg,var(--blue),#0a4d9b);padding:34px;color:#fff;box-shadow:0 14px 35px #1769c244;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  .welcome:after{content:"";position:absolute;width:210px;height:210px;border:28px solid #ffffff17;border-radius:50%;right:-90px;bottom:-75px}
+  .mini-balls{font-size:39px;letter-spacing:7px;margin-bottom:22px;filter:drop-shadow(0 4px 2px #0002)}
+  .welcome h1{font-size:62px;letter-spacing:10px;margin:0 0 8px;line-height:1}
+  .welcome p{font-size:22px;line-height:1.35;margin:10px 0 0;max-width:290px}
+  .setup-card{background:#fff;border-radius:28px;padding:24px 30px;box-shadow:0 14px 35px #184b7722;display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;align-content:center}
+  .setup-card h2{grid-column:1/-1;margin:0;color:var(--deep);font-size:30px}
+  .field label{display:block;font-size:15px;font-weight:800;margin-bottom:7px}
+  select,textarea{width:100%;border:2px solid #bdd5e9;border-radius:12px;background:#fafdff;color:var(--ink);outline:none}
+  select{height:44px;padding:0 12px;font-weight:700}
+  textarea{height:154px;padding:10px;resize:none;font-size:15px;line-height:1.3}
+  select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769c21d}
+  .words-field .hint{font-size:12px}
+  .hint{font-size:13px;color:#607083;margin:5px 0 0;line-height:1.25}
+  .setup-card>.hint{grid-column:1/-1;text-align:center}
+  .team-select{display:flex;gap:10px}
+  .team-box{flex:1;padding:10px;border-radius:13px;font-weight:900;font-size:14px;border:2px solid}
+  .team-box.red{background:#fff0f1;border-color:#ffb9bd;color:#b5222b}
+  .team-box.yellow{background:#fff8ce;border-color:#f0d65a;color:#745c00}
+  .team-box input{display:block;width:100%;height:34px;margin-top:7px;padding:0 9px;border:2px solid currentColor;border-radius:9px;background:#fff;color:#172033;font-size:14px;font-weight:800;outline:none}
+  .team-box input:focus{box-shadow:0 0 0 3px #ffffffaa}
+  .start-btn{grid-column:1/-1;border:0;border-radius:15px;background:linear-gradient(#2e86df,#1769c2);color:#fff;font-size:22px;font-weight:900;padding:13px;cursor:pointer;box-shadow:0 6px 0 #0b4f9c;transition:.12s}
+  .start-btn:active,.primary:active{transform:translateY(3px);box-shadow:0 3px 0 #0b4f9c}
+  #setupError{grid-column:1/-1;color:#bd2630;font-weight:800;min-height:18px;text-align:center;font-size:14px}
+
+  /* GAME */
+  #play{padding:10px 14px 12px;display:flex;flex-direction:column}
+  .topbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 8px}
+  .game-title{font-size:25px;font-weight:1000;color:var(--deep);letter-spacing:1px}
+  .top-note{font-size:15px;font-weight:700;color:#52687d;background:#fff;padding:8px 18px;border-radius:20px;box-shadow:0 3px 10px #173f6814}
+  .reset{border:2px solid #a9c4db;background:#fff;border-radius:11px;padding:8px 15px;font-weight:900;color:#34526e;cursor:pointer}
+  .game-layout{height:566px;display:grid;grid-template-columns:444px 266px 444px;gap:15px;justify-content:center}
+  .board-card{background:#fff;border-radius:18px;padding:8px 10px 10px;box-shadow:0 8px 25px #16466e24;border:4px solid var(--team);display:flex;flex-direction:column;min-width:0}
+  .player-tag{height:31px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:1000;color:#1c2635}
+  .team-dot{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--team);margin-right:8px;border:2px solid #0002}
+  .bingo-head{height:48px;background:linear-gradient(#247ad0,#0d58a7);border:2px solid #0a3970;border-bottom:0;border-radius:9px 9px 0 0;color:#fff;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-size:29px;font-weight:1000;letter-spacing:2px;text-shadow:0 2px #063d78}
+  .board{flex:1;display:grid;border-left:1px solid #222;border-top:1px solid #222;min-height:0}
+  .cell{position:relative;border:0;border-right:1px solid #222;border-bottom:1px solid #222;background:#fff;color:#162235;font-weight:1000;font-size:clamp(16px,2vw,26px);display:flex;align-items:center;justify-content:center;cursor:default;padding:3px;text-align:center;line-height:1.05;overflow:hidden;transition:background .18s,transform .13s,box-shadow .18s}
+  .cell.called{background:#fff3a6;box-shadow:inset 0 0 0 4px #f3b919;cursor:pointer;animation:pulse 1s infinite}
+  .cell.called:hover{transform:scale(.94);z-index:2}
+  .cell.opened{background:#dff6e9;color:#135d39;font-size:clamp(12px,1.45vw,19px);cursor:default;animation:reveal .32s ease-out}
+  .cell.winner{background:#8fe1b6!important;box-shadow:inset 0 0 0 4px #168b52;animation:winPulse .7s infinite alternate}
+  @keyframes pulse{50%{background:#ffe66b}}
+  @keyframes reveal{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+  @keyframes winPulse{to{filter:brightness(1.16);transform:scale(.96)}}
+
+  .caller{background:linear-gradient(180deg,#e9f5ff,#fff);border:3px solid #8bbce6;border-radius:20px;padding:15px 14px;display:flex;flex-direction:column;align-items:center;box-shadow:0 8px 25px #16466e20;min-height:0}
+  .caller h2{margin:0 0 6px;color:var(--deep);font-size:22px}
+  .number-display{width:126px;height:126px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#eaf5ff 55%,#a8d2f5);border:7px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:67px;font-weight:1000;color:var(--deep);box-shadow:0 8px 0 #0b4f9c,0 12px 22px #0b4f9c33;margin:8px 0 17px}
+  .number-display.pop{animation:numberPop .35s}
+  @keyframes numberPop{50%{transform:scale(1.12) rotate(4deg)}}
+  .primary{width:100%;border:0;border-radius:13px;background:linear-gradient(#2e86df,#1769c2);color:#fff;font-size:19px;font-weight:1000;padding:13px 8px;cursor:pointer;box-shadow:0 6px 0 #0b4f9c}
+  .primary:disabled{background:#8aa7bf;box-shadow:0 6px 0 #657b8e;cursor:not-allowed}
+  .instruction{font-size:13px;line-height:1.25;text-align:center;color:#52687d;font-weight:700;margin:13px 0 8px}
+  .called-title{font-weight:1000;font-size:14px;color:#314b63;align-self:flex-start;margin:3px 0 6px}
+  .called-list{width:100%;flex:1;min-height:0;background:#f4f9fd;border:2px solid #c5dced;border-radius:11px;padding:8px;display:flex;align-content:flex-start;flex-wrap:wrap;gap:5px;overflow:hidden}
+  .called-chip{width:29px;height:29px;border-radius:50%;background:#fff;border:2px solid var(--blue);color:var(--deep);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:1000}
+
+  /* MODAL + CONFETTI */
+  #winModal{position:absolute;inset:0;background:#0d2e557d;display:flex;align-items:center;justify-content:center;z-index:20;backdrop-filter:blur(3px)}
+  .win-card{width:570px;text-align:center;background:#fff;border:7px solid var(--winner);border-radius:30px;padding:36px 30px 30px;box-shadow:0 20px 60px #0005;animation:winIn .45s cubic-bezier(.17,.89,.32,1.35)}
+  @keyframes winIn{from{transform:scale(.45) rotate(-5deg);opacity:0}}
+  .win-card h2{font-size:42px;margin:0 0 12px;color:#123d6a}
+  .win-card p{font-size:22px;margin:0 0 23px;color:#52687d;font-weight:700}
+  .play-again{border:0;border-radius:15px;background:var(--winner);color:#172033;font-size:22px;font-weight:1000;padding:14px 35px;cursor:pointer;box-shadow:0 6px 0 #0003}
+  .confetti{position:absolute;width:10px;height:18px;top:-25px;z-index:25;animation:fall linear forwards}
+  @keyframes fall{to{transform:translate(var(--drift),700px) rotate(800deg)}}
+</style>
+</head>
+<body>
+<main id="game" aria-label="Two-player English Bingo game">
+  <section id="setup" class="screen">
+    <div class="welcome">
+      <div class="mini-balls" aria-hidden="true">🔴 🟡 🔵</div>
+      <h1>BINGO</h1>
+      <p>Pick your teams, add your English words, and get ready to make sentences!</p>
+    </div>
+    <div class="setup-card">
+      <h2>Teacher Setup</h2>
+      <div class="field words-field">
+        <label for="wordInput0">🔴 Red Team words · one per line</label>
+        <textarea id="wordInput0" placeholder="Red Team's words"></textarea>
+        <p class="hint">Empty spaces use default verbs.</p>
+      </div>
+      <div class="field words-field">
+        <label for="wordInput1">🟡 Yellow Team words · one per line</label>
+        <textarea id="wordInput1" placeholder="Yellow Team's words"></textarea>
+        <p class="hint">Empty spaces use default verbs.</p>
+      </div>
+      <div class="field">
+        <label for="gridSize">Board size</label>
+        <select id="gridSize">
+          <option value="3">3 × 3 · 9 cells</option>
+          <option value="4">4 × 4 · 16 cells</option>
+          <option value="5" selected>5 × 5 · 25 cells</option>
+          <option value="6">6 × 6 · 36 cells</option>
+        </select>
+      </div>
+      <div class="team-select">
+        <label class="team-box red">🔴 Red Team
+          <input id="playerName0" type="text" maxlength="18" value="Player 1" aria-label="Red Team player name">
+        </label>
+        <label class="team-box yellow">🟡 Yellow Team
+          <input id="playerName1" type="text" maxlength="18" value="Player 2" aria-label="Yellow Team player name">
+        </label>
+      </div>
+      <div class="hint">Each number can reveal a different word for each player. Both boards still use their own random number layout.</div>
+      <div id="setupError" role="alert"></div>
+      <button class="start-btn" id="startBtn">Start Game ▶</button>
+    </div>
+  </section>
+
+  <section id="play" class="screen hidden">
+    <div class="topbar">
+      <div class="game-title">ENGLISH BINGO</div>
+      <div class="top-note">Click only a called number • Reveal the word • Make a sentence!</div>
+      <button class="reset" id="resetBtn">↻ Reset Game</button>
+    </div>
+    <div class="game-layout">
+      <article class="board-card" id="card0" style="--team:var(--red)">
+        <div class="player-tag"><span class="team-dot"></span><span id="playerLabel0">PLAYER 1 · RED TEAM</span></div>
+        <div class="bingo-head" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+        <div class="board" id="board0" aria-label="Red Team Bingo board"></div>
+      </article>
+      <aside class="caller">
+        <h2>NUMBER CALLER</h2>
+        <div class="number-display" id="numberDisplay" aria-live="polite">?</div>
+        <button class="primary" id="randomBtn">Random Number</button>
+        <p class="instruction" id="instruction">Call a number, then both players find it on their boards.</p>
+        <div class="called-title">NUMBERS CALLED</div>
+        <div class="called-list" id="calledList" aria-label="Called numbers"></div>
+      </aside>
+      <article class="board-card" id="card1" style="--team:var(--yellow)">
+        <div class="player-tag"><span class="team-dot"></span><span id="playerLabel1">PLAYER 2 · YELLOW TEAM</span></div>
+        <div class="bingo-head" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+        <div class="board" id="board1" aria-label="Yellow Team Bingo board"></div>
+      </article>
+    </div>
+  </section>
+
+  <div id="winModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="winText">
+    <div class="win-card" id="winCard">
+      <h2 id="winText">🎉 BINGO! 🎉</h2>
+      <p>A brilliant line of English words!</p>
+      <button class="play-again" id="playAgainBtn">Play Again</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const defaults = ['be','bring','burn','buy','catch','dig','do','eat','fall','feel','feed','fight','hide','hit','hold','lead','lend','lie','ring','run','shine','steal','swim','tear','write','break','choose','drive','fly','forget','give','go','know','make','take','see','speak'];
+  const state = { size:5, words:[[],[]], names:['Player 1','Player 2'], layouts:[[],[]], called:new Set(), opened:[new Set(),new Set()], current:null, won:false };
+  const $ = id => document.getElementById(id);
+  const setup=$('setup'), play=$('play'), randomBtn=$('randomBtn'), display=$('numberDisplay');
+
+  function fitGame(){
+    const game=$('game'), scale=Math.min(innerWidth/1200,innerHeight/640);
+    game.style.transform=`scale(${scale})`;
+    game.style.position='absolute';
+    game.style.left=`${Math.max(0,(innerWidth-1200*scale)/2)}px`;
+    game.style.top=`${Math.max(0,(innerHeight-640*scale)/2)}px`;
+  }
+  addEventListener('resize',fitGame); fitGame();
+
+  function shuffle(items){
+    const a=[...items];
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    return a;
+  }
+  function prepareWords(player){
+    const needed=state.size*state.size;
+    let custom=$(`wordInput${player}`).value.split(/\n/).map(w=>w.trim()).filter(Boolean);
+    const used=new Set(custom.map(w=>w.toLowerCase()));
+    for(const word of defaults){if(custom.length>=needed)break;if(!used.has(word)){custom.push(word);used.add(word)}}
+    while(custom.length<needed) custom.push(`word ${custom.length+1}`);
+    return custom.slice(0,needed);
+  }
+  function startGame(){
+    state.size=Number($('gridSize').value);
+    state.words=[prepareWords(0),prepareWords(1)];
+    state.names=[0,1].map(i=>$(`playerName${i}`).value.trim()||`Player ${i+1}`);
+    $('playerLabel0').textContent=`${state.names[0]} · RED TEAM`;
+    $('playerLabel1').textContent=`${state.names[1]} · YELLOW TEAM`;
+    setup.classList.add('hidden'); play.classList.remove('hidden');
+    newRound();
+  }
+  function newRound(){
+    const nums=Array.from({length:state.size*state.size},(_,i)=>i+1);
+    state.layouts=[shuffle(nums),shuffle(nums)];
+    while(state.layouts[1].every((n,i)=>n===state.layouts[0][i])) state.layouts[1]=shuffle(nums);
+    state.called=new Set(); state.opened=[new Set(),new Set()]; state.current=null; state.won=false;
+    display.textContent='?'; $('calledList').innerHTML='';
+    $('instruction').textContent='Call a number, then both players find it on their boards.';
+    randomBtn.disabled=false; randomBtn.textContent='Random Number';
+    $('winModal').classList.add('hidden');
+    renderBoards();
+  }
+  function renderBoards(){
+    for(let p=0;p<2;p++){
+      const board=$(`board${p}`); board.innerHTML='';
+      board.style.gridTemplateColumns=`repeat(${state.size},1fr)`;
+      board.style.gridTemplateRows=`repeat(${state.size},1fr)`;
+      state.layouts[p].forEach(num=>{
+        const cell=document.createElement('button');
+        cell.className='cell'; cell.dataset.number=num; cell.dataset.player=p;
+        cell.textContent=num; cell.setAttribute('aria-label',`Number ${num}`);
+        cell.addEventListener('click',openCell);
+        board.appendChild(cell);
+      });
+    }
+  }
+  function callNumber(){
+    if(state.won)return;
+    const remaining=[];
+    for(let i=1;i<=state.size*state.size;i++) if(!state.called.has(i)) remaining.push(i);
+    if(!remaining.length){randomBtn.disabled=true;randomBtn.textContent='All Called';return}
+    state.current=remaining[Math.floor(Math.random()*remaining.length)];
+    state.called.add(state.current);
+    display.textContent=state.current;
+    display.classList.remove('pop'); void display.offsetWidth; display.classList.add('pop');
+    beep(520,.08,'sine');
+    document.querySelectorAll('.cell').forEach(c=>{
+      if(Number(c.dataset.number)===state.current&&!c.classList.contains('opened')) c.classList.add('called');
+    });
+    const chip=document.createElement('span');chip.className='called-chip';chip.textContent=state.current;$('calledList').appendChild(chip);
+    $('instruction').textContent=`Number ${state.current} is ready — both players can open it!`;
+    if(remaining.length===1){randomBtn.disabled=true;randomBtn.textContent='All Called'}
+  }
+  function openCell(e){
+    if(state.won)return;
+    const cell=e.currentTarget, num=Number(cell.dataset.number), p=Number(cell.dataset.player);
+    if(!state.called.has(num)||state.opened[p].has(num)){
+      if(!state.called.has(num)){cell.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:220});beep(150,.05,'square')}
+      return;
+    }
+    state.opened[p].add(num);
+    cell.classList.remove('called');cell.classList.add('opened');cell.textContent=state.words[p][num-1];
+    cell.setAttribute('aria-label',`Opened word ${state.words[p][num-1]}`);beep(740,.09,'sine');
+    const line=findWinningLine(p);if(line)win(p,line);
+  }
+  function findWinningLine(p){
+    const layout=state.layouts[p], lines=[];
+    for(let r=0;r<state.size;r++) lines.push(Array.from({length:state.size},(_,c)=>layout[r*state.size+c]));
+    for(let c=0;c<state.size;c++) lines.push(Array.from({length:state.size},(_,r)=>layout[r*state.size+c]));
+    lines.push(Array.from({length:state.size},(_,i)=>layout[i*state.size+i]));
+    lines.push(Array.from({length:state.size},(_,i)=>layout[i*state.size+(state.size-1-i)]));
+    return lines.find(line=>line.every(n=>state.opened[p].has(n)))||null;
+  }
+  function win(p,line){
+    state.won=true;randomBtn.disabled=true;
+    const team=p===0?'Red Team':'Yellow Team', color=p===0?'var(--red)':'var(--yellow)';
+    document.querySelectorAll(`#board${p} .cell`).forEach(c=>{if(line.includes(Number(c.dataset.number)))c.classList.add('winner')});
+    $('winText').textContent=`🎉 BINGO! ${state.names[p]} · ${team} wins! 🎉`;$('winCard').style.setProperty('--winner',color);
+    $('winModal').classList.remove('hidden');happySound();confetti();
+  }
+  function beep(freq,duration,type){
+    try{const C=window.AudioContext||window.webkitAudioContext,a=new C(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.08,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration);o.onended=()=>a.close()}catch(_){ }
+  }
+  function happySound(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,'sine'),i*110))}
+  function confetti(){
+    const colors=['#e6424b','#f5c928','#1769c2','#45b97c','#9d55d8','#ff7a38'];
+    for(let i=0;i<80;i++){const c=document.createElement('i');c.className='confetti';c.style.left=`${Math.random()*1200}px`;c.style.background=colors[i%colors.length];c.style.setProperty('--drift',`${Math.random()*180-90}px`);c.style.animationDuration=`${1.8+Math.random()*1.6}s`;c.style.animationDelay=`${Math.random()*.5}s`;$('game').appendChild(c);setTimeout(()=>c.remove(),4000)}
+  }
+  $('startBtn').addEventListener('click',startGame);
+  randomBtn.addEventListener('click',callNumber);
+  $('resetBtn').addEventListener('click',()=>{if(confirm('Reset this game and return to Teacher Setup?')){play.classList.add('hidden');setup.classList.remove('hidden');$('winModal').classList.add('hidden')}});
+  $('playAgainBtn').addEventListener('click',newRound);
+})();
+</script>
+</body>
+</html>
